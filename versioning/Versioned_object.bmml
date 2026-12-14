@@ -1,0 +1,182 @@
++-------------------------------------------------------------------------------------
+|    description:: Versioned_object class
+|    documentation:: https://splashlang.org
+|    keywords::    SPLASH infostructure model
+|    author::      Thomas Beale <thomas.beale@splashform.org>
+|    support::     https://github.com/splashlang/splashlang-bmm/issues
+|    copyright::   Copyright (c) 2025- SPLASHFORM <https://www.splashform.org>
+|    license::     Apache 2.0 <http://www.apache.org/licenses/LICENSE-2.0.html>
++-------------------------------------------------------------------------------------
+
+import org.splashform:representation ;
+
+|
+| Version control abstraction, defining semantics for versioning one complex object.
+|
+| Lightly modified from openEHR `VERSIONED_OBJECT` class.
+|
+class Versioned_object<T: Locatable>
+
+feature_group("infrastructure")
+
+    |
+    | Unique identifier of this version container in the form of a UID with no extension.
+    | This id will be the same in all instances of the same container in a distributed
+    | environment, meaning that it can be understood as the uid of the virtual version tree.
+    |
+    prop uid : Uuid ;
+
+    |
+    | Reference to object to which this version container belongs, e.g. the id of the
+    | containing EHR or other relevant owning entity.
+    |
+    prop owner_id : Object_ref<Locatable> ;
+
+    |
+    | Time of initial creation of this versioned object.
+    |
+    prop time_created : Date_time ;
+
+feature_group("attributes")
+
+    |
+    | Return the total number of versions in this object.
+    |
+    func version_count : Integer ;
+
+    |
+    | Return a list of ids of all versions in this object.
+    |
+    func all_version_ids : List<Object_version_id> ;
+
+    |
+    | Return a list of all versions in this object.
+    |
+    func all_versions : List<Version<T>> ;
+
+    |
+    | True if a version for time `a_time` exists.
+    |
+    func has_version_at_time (a_time: Date_time) : Boolean ;
+
+    |
+    | True if a version with `a_version_uid` exists.
+    |
+    func has_version_id (a_version_uid: Object_version_id) : Boolean ;
+
+    |
+    | Return the version with uid = `a_version_uid`.
+    |
+    func version_with_id (a_version_uid: Object_version_id) : Version<T>
+        pre_cond
+            has_version: has_version_id (a_version_uid);
+        ;
+
+    |
+    | True if version with `a_version_uid` is an `Original_version`.
+    |
+    func is_original_version (a_version_uid: Object_version_id) : Boolean
+        pre_cond
+            version_valid: has_version_id (a_version_uid);
+        ;
+
+    |
+    | Return the version for time `a_time`.
+    |
+    func version_at_time (a_time: Date_time) : Version<T>
+        pre_cond
+            version_valid: has_version_at_time (a_time);
+        ;
+
+    |
+    | History of all audits and attestations in this versioned object.
+    |
+    func revision_history : List<Commit_audit> ;
+
+    |
+    | Return the most recently added version (i.e. on trunk or any branch).
+    |
+    func latest_version : Version<T> ;
+
+    |
+    | Return the most recently added trunk version.
+    |
+    func latest_trunk_version : Version<T> ;
+
+    |
+    | Return the lifecycle state from the latest trunk version. Useful for determining
+    | if the version container is logically deleted.
+    |
+    func trunk_lifecycle_state : Coded_text
+        post_cond
+            consistent_with_latest: Result = latest_trunk_version.lifecycle_state;
+        ;
+
+feature_group("modification")
+
+    |
+    | Add a new original version.
+    |
+    proc commit_original_version (
+        a_contribution: Object_ref<Contribution>,
+        a_new_version_uid: Object_version_id,
+        a_preceding_version_id: Object_version_id,
+        an_audit: Commit_audit,
+        a_lifecycle_state: Coded_text,
+        a_data: T,
+        signing_key: String
+    )
+        pre_cond
+            valid_preceding: all_version_ids.has (a_preceding_version_id) ∨ version_count = 0;
+        ;
+
+    |
+    | Add a new original merged version. This commit function adds a parameter
+    | containing the ids of other versions merged into the current one.
+    |
+    proc commit_original_merged_version (
+        a_contribution: Object_ref<Contribution>,
+        a_new_version_uid: Object_version_id,
+        a_preceding_version_id: Object_version_id,
+        an_audit: Commit_audit,
+        a_lifecycle_state: Coded_text,
+        a_data: T,
+        an_other_input_uids: List<Object_version_id>,
+        signing_key: String
+    )
+        pre_cond
+            valid_preceding: all_version_ids.has (a_preceding_version_id) ∨ version_count = 0;
+        ;
+
+    |
+    | Add a new imported version. Details of version id etc come from the
+    | `Original_version` being committed.
+    |
+    proc commit_imported_version (
+        a_contribution: Object_ref<Contribution>,
+        an_audit: Commit_audit,
+        a_version: Original_version<T>
+    ) ;
+
+    |
+    | Add a new attestation to a specified original version. Attestations
+    | can only be added to Original versions.
+    |
+    proc commit_attestation (
+        an_attestation: Commit_audit,
+        a_ver_id: Object_version_id,
+        signing_key: String
+    )
+        pre_cond
+            version_exists: has_version_id (a_ver_id) ∧ is_original_version (a_ver_id);
+        ;
+
+invariant
+    version_count_valid: version_count >= 0;
+    all_version_ids_valid: all_version_ids.count = version_count;
+    all_versions_valid: all_versions.count = version_count;
+    latest_version_valid: version_count > 0 ⇒ ∃latest_version;
+
+end
+
+

@@ -1,0 +1,56 @@
++-------------------------------------------------------------------------------------
+|    description:: Original_version class
+|    documentation:: https://splashlang.org
+|    keywords::    SPLASH infostructure model
+|    author::      Thomas Beale <thomas.beale@splashform.org>
+|    support::     https://github.com/splashlang/splashlang-bmm/issues
+|    copyright::   Copyright (c) 2025- SPLASHFORM <https://www.splashform.org>
+|    license::     Apache 2.0 <http://www.apache.org/licenses/LICENSE-2.0.html>
++-------------------------------------------------------------------------------------
+
+import org.splashform:representation ;
+
+
+|
+| Wrapper of a single concrete Version of content within a Versioned object.
+|
+| Lightly modified from openEHR `ORIGINAL_VERSION` class.
+|
+class Original_version <T>
+    is_a Version<T>
+
+feature_group("access")
+
+    |
+    | Unique identifier of this version, generated on creation.
+    |
+    prop uid : Object_version_id ;
+
+    |
+    | Version uid of preceding version.
+    |
+    prop preceding_version_uid : Object_version_id ;
+
+    |
+    | Data of this version, as a base64-encoded String.
+    | TODO: allow alternatives, including binary?
+    |
+    prop data: T;
+
+    |
+    | Attestation(s) of this version.
+    | TODO: potentially need custom Attestation_audit object, to accommodate
+    | more data on signer, reviewer etc.
+    |
+    prop attestations: List<Commit_audit> ;
+
+    |
+    | Lifecycle state of this version (stored).
+    |
+    prop lifecycle_state : Coded_text ;
+    
+end
+
+
+
+

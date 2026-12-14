@@ -1,0 +1,52 @@
++-------------------------------------------------------------------------------------
+|    description:: Imported_version class
+|    documentation:: https://splashlang.org
+|    keywords::    SPLASH infostructure model
+|    author::      Thomas Beale <thomas.beale@splashform.org>
+|    support::     https://github.com/splashlang/splashlang-bmm/issues
+|    copyright::   Copyright (c) 2025- SPLASHFORM <https://www.splashform.org>
+|    license::     Apache 2.0 <http://www.apache.org/licenses/LICENSE-2.0.html>
++-------------------------------------------------------------------------------------
+
+import org.splashform:representation ;
+
+
+|
+| Wrapper of a single concrete Version of serialised content within a Versioned object, 
+| i.e. a container of multiple versions.
+|
+class Imported_version <T>
+    is_a Version<T>
+
+feature_group("access")
+
+    |
+    | Original version that was imported.
+    |
+    prop item : Original_version<T> ;
+
+    |
+    | Version uid of imported version.
+    |
+    func uid : Object_version_id
+        post_cond
+            uid_matches_contained_version: Result = item.uid;
+        ;
+
+    |
+    | Version uid of of preceding version of imported version.
+    |
+    func preceding_version_uid : Object_version_id
+        post_cond
+            uid_matches_contained_version: Result = item.preceding_version_uid;
+        ;
+
+    |
+    | Lifecycle state of this version; coded by openEHR vocabulary `version lifecycle state`.
+    |
+    func lifecycle_state : Coded_text
+        do
+            Result := item.lifecycle_state ;  
+        ;
+    
+end

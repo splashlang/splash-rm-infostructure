@@ -1,0 +1,100 @@
++-------------------------------------------------------------------------------------
+|    description:: Version class
+|    documentation:: https://splashlang.org
+|    keywords::    SPLASH infostructure model
+|    author::      Thomas Beale <thomas.beale@splashform.org>
+|    support::     https://github.com/splashlang/splashlang-bmm/issues
+|    copyright::   Copyright (c) 2025- SPLASHFORM <https://www.splashform.org>
+|    license::     Apache 2.0 <http://www.apache.org/licenses/LICENSE-2.0.html>
++-------------------------------------------------------------------------------------
+
+import org.splashform:representation ;
+
+
+|
+| Abstract model of a single Version of content available from a Versioned object,
+| i.e. a container of multiple versions.
+|
+| Lightly modified from openEHR `VERSION` class.
+|
+abstract class Version<T:Locatable>
+
+feature_group("access")
+
+    |
+    | Change set that caused this version to be added to the versioned repository.
+    |
+    prop change_set : Object_ref<Contribution> ;
+
+    |
+    | Commit audit.
+    |
+    prop commit_audit : Commit_audit ;
+
+    |
+    | Unique identifier of this `VERSION`, in the form of an `{object_id, a version_tree_id,
+    | creating_system_id}` triple, where the `object_id` has the same value as the containing
+    | `VERSIONED_OBJECT _uid`.
+    |
+    abstract uid : Object_version_id ;
+
+    |
+    | Unique identifier of the version of which this version is a modification; Void if this is
+    | the first version.
+    |
+    abstract preceding_version_uid : Object_version_id ;
+
+    |
+    | SSH signature of serialised form of the content of this Version, generated with 
+    | a command like:
+    | `ssh-keygen -Y sign -n git -f ~/.ssh/id_ed25519.pub -U xxx`, where xxx is 
+    | the filename of the serial form of the content. The signature string has the
+    | form:
+    |
+    | ```
+    | -----BEGIN SSH SIGNATURE-----
+    | blahblahblah
+    | -----END SSH SIGNATURE-----
+    | ```
+    |
+    prop signature: String;
+
+    |
+    | TODO: represent the data
+    |
+    prop data: T;
+
+    |
+    | Lifecycle state of this version; coded by openEHR vocabulary `version lifecycle state`.
+    |
+    abstract lifecycle_state : Coded_text «openehr.version_lifecycle_state»  ;
+
+    |
+    | A canonical serial form of this Version, suitable for generating reliable hashes and
+    | signatures. Canonical form of Version object, created by serialising all attributes except
+    | signature.
+    |
+    func canonical_form : String ;
+
+    |
+    | Copy of the owning `VERSIONED_OBJECT._uid` value; extracted from the local `uid`
+    | property's `object_id`.
+    |
+    func owner_id : Uuid
+        post_cond
+            valid_result: Result.is_equal (uid.object_id);
+        ;
+
+    |
+    | True if this Version represents a branch. Derived from `uid` attribute.
+    |
+    func is_branch : Boolean ;
+
+invariant
+    preceding_version_uid_validity: uid.version_tree_id.is_first ⊻ ∃preceding_version_uid;
+
+end
+
+
+
+
