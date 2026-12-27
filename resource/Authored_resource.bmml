@@ -33,11 +33,6 @@ feature_group("attributes")
     prop description : Resource_description ;
 
     |
-    | Annotations.
-    |
-    prop annotations :? Resource_annotations ;
-
-    |
     | Translations of the resource, keyed by language code
     |
     prop translations :? Map<String, Translation_details> ;
